@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>สุขภาพ</title>
+
+<!-- ไอคอนและชื่อบนหน้าจอโฮม iPhone -->
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-512.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-title" content="สุขภาพ">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+         justify-content: center; gap: 16px; padding: 24px; box-sizing: border-box;
+         font-family: -apple-system, "Sukhumvit Set", sans-serif; background: #e6f4f1; color: #333; text-align: center; }
+  img { width: 120px; height: 120px; border-radius: 26px; box-shadow: 0 4px 16px rgba(0,0,0,.15); }
+  h1 { margin: 0; font-size: 26px; }
+  p { margin: 0; line-height: 1.6; }
+  a.btn { display: inline-block; padding: 12px 28px; border-radius: 999px; background: #2f80ed; color: #fff;
+          text-decoration: none; font-size: 18px; }
+  #help { font-size: 15px; color: #666; }
+  #go { display: none; }
+</style>
+
+<script>
+  // ลิงก์ /exec ของแอปจริง (Apps Script)
+  var APP_URL = 'https://script.google.com/macros/s/AKfycbwAOIpPxZ-4C21kj4Gfyg1YDPXqu3ga3pvlCxfT8lmkqteu0blnbiC7khq3cX8SegN1MA/exec';
+
+  // เปิดจากไอคอนบนหน้าจอโฮม → ไปที่แอปทันที
+  var standalone = window.navigator.standalone === true ||
+                   window.matchMedia('(display-mode: standalone)').matches;
+  if (standalone) { location.replace(APP_URL); }
+</script>
+</head>
+<body>
+  <img src="apple-touch-icon.png" alt="">
+  <h1>สุขภาพ</h1>
+  <div id="help">
+    <p>เพิ่มไอคอนนี้ลงหน้าจอโฮม:</p>
+    <p>กดปุ่ม <b>แชร์</b> ⬆️ แล้วเลือก <b>"เพิ่มไปยังหน้าจอโฮม"</b></p>
+  </div>
+  <a class="btn" id="open" href="">เปิดแอป</a>
+  <p id="go">กำลังเปิดแอป…</p>
+  <script>
+    document.getElementById('open').href = APP_URL;
+    if (standalone) {
+      document.getElementById('help').style.display = 'none';
+      document.getElementById('go').style.display = 'block';
+    }
+  </script>
+</body>
+</html>
