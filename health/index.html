@@ -22,37 +22,146 @@
   img { width: 120px; height: 120px; border-radius: 26px; box-shadow: 0 4px 16px rgba(0,0,0,.15); }
   h1 { margin: 0; font-size: 26px; }
   p { margin: 0; line-height: 1.6; }
-  a.btn { display: inline-block; padding: 12px 28px; border-radius: 999px; background: #2f80ed; color: #fff;
-          text-decoration: none; font-size: 18px; }
+  a.btn, button.btn { display: inline-block; padding: 12px 28px; border-radius: 999px; background: #0E7A5F; color: #fff;
+          text-decoration: none; font-size: 17px; border: none; cursor: pointer; font-family: inherit; }
+  button.link-btn { background: none; border: none; color: #666; font-size: 14px; text-decoration: underline;
+          cursor: pointer; font-family: inherit; padding: 4px 8px; }
+  .card { width: 100%; max-width: 360px; background: #fff; border-radius: 18px; padding: 18px;
+          box-shadow: 0 4px 16px rgba(0,0,0,.08); display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; }
+  .card input { width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid #cbd5e1; border-radius: 12px;
+          font-size: 15px; font-family: inherit; }
+  .small { font-size: 14px; color: #555; }
+  .err { font-size: 14px; color: #b91c1c; display: none; }
   #help { font-size: 15px; color: #666; }
-  #go { display: none; }
+  #go, #setup, #actions { display: none; }
 </style>
 
 <script>
-  // ลิงก์ /exec ของแอปจริง (Apps Script)
+  // ลิงก์ /exec ของแอปจริง (Apps Script) — ห้ามใส่ ?k= ลงในไฟล์นี้เพราะ repo เป็น Public
   var APP_URL = 'https://script.google.com/macros/s/AKfycbwAOIpPxZ-4C21kj4Gfyg1YDPXqu3ga3pvlCxfT8lmkqteu0blnbiC7khq3cX8SegN1MA/exec';
+  var STORAGE_KEY = 'calorie_balance_k';
 
-  // เปิดจากไอคอนบนหน้าจอโฮม → ไปที่แอปทันที
+  function extractKey(raw) {
+    raw = String(raw || '').trim();
+    if (!raw) return '';
+    var m = raw.match(/[?&#]k=([A-Za-z0-9]+)/);
+    if (m) return m[1].slice(0, 80);
+    if (/^[A-Za-z0-9]{16,80}$/.test(raw)) return raw;
+    return '';
+  }
+
+  function getSavedKey() {
+    try { return extractKey(localStorage.getItem(STORAGE_KEY)); } catch (e) { return ''; }
+  }
+
+  function saveKey(k) {
+    try { localStorage.setItem(STORAGE_KEY, k); } catch (e) {}
+  }
+
+  function clearKey() {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+  }
+
   var standalone = window.navigator.standalone === true ||
                    window.matchMedia('(display-mode: standalone)').matches;
-  if (standalone) { location.replace(APP_URL); }
+
+  // รองรับ ?reset=1 สำหรับล้างรหัสที่จำไว้บนเครื่อง
+  var params = new URLSearchParams(location.search);
+  if (params.get('reset') === '1') {
+    clearKey();
+  }
+
+  // รองรับ #k=... (hash ไม่ถูกส่งไปยังเซิร์ฟเวอร์ GitHub)
+  var hashKey = extractKey(location.hash);
+  if (hashKey) {
+    saveKey(hashKey);
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  }
+
+  var currentKey = getSavedKey() || hashKey;
+
+  // เปิดจากไอคอนบนหน้าจอโฮม และเครื่องนี้จำรหัสไว้แล้ว → ไปที่แอปทันที
+  if (standalone && currentKey) {
+    location.replace(APP_URL + '?k=' + encodeURIComponent(currentKey));
+  }
 </script>
 </head>
 <body>
   <img src="apple-touch-icon.png" alt="">
   <h1>สุขภาพ</h1>
+
   <div id="help">
     <p>เพิ่มไอคอนนี้ลงหน้าจอโฮม:</p>
     <p>กดปุ่ม <b>แชร์</b> ⬆️ แล้วเลือก <b>"เพิ่มไปยังหน้าจอโฮม"</b></p>
   </div>
-  <a class="btn" id="open" href="">เปิดแอป</a>
+
+  <div id="setup" class="card">
+    <p><b>ตั้งค่าลิงก์ครั้งแรก (เฉพาะเครื่องนี้)</b></p>
+    <p class="small">วางลิงก์จาก <code>setupLinks</code> (ที่มี <code>?k=...</code>) หรือรหัสหลัง <code>?k=</code><br>รหัสจะเก็บไว้ในเครื่องนี้เท่านั้น ไม่ขึ้น GitHub</p>
+    <input id="keyInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+           placeholder="วางลิงก์ /exec?k=... หรือรหัสลับ">
+    <p id="err" class="err">ลิงก์นี้ยังไม่มี ?k=... กรุณาคัดลอกจาก Execution log ของ setupLinks</p>
+    <button class="btn" id="saveBtn" type="button">บันทึกและเปิดแอป</button>
+  </div>
+
+  <div id="actions">
+    <a class="btn" id="open" href="">เปิดแอป</a>
+    <div style="margin-top:10px">
+      <button class="link-btn" id="resetBtn" type="button">เปลี่ยนลิงก์ / รหัสเครื่องนี้</button>
+    </div>
+  </div>
+
   <p id="go">กำลังเปิดแอป…</p>
+
   <script>
-    document.getElementById('open').href = APP_URL;
-    if (standalone) {
-      document.getElementById('help').style.display = 'none';
-      document.getElementById('go').style.display = 'block';
+    function render() {
+      var k = getSavedKey() || hashKey;
+      var helpEl = document.getElementById('help');
+      var setupEl = document.getElementById('setup');
+      var actionsEl = document.getElementById('actions');
+      var goEl = document.getElementById('go');
+      var openEl = document.getElementById('open');
+
+      if (standalone && k) {
+        helpEl.style.display = 'none';
+        setupEl.style.display = 'none';
+        actionsEl.style.display = 'none';
+        goEl.style.display = 'block';
+        return;
+      }
+
+      helpEl.style.display = standalone ? 'none' : 'block';
+
+      if (k) {
+        openEl.href = APP_URL + '?k=' + encodeURIComponent(k);
+        setupEl.style.display = 'none';
+        actionsEl.style.display = 'block';
+      } else {
+        setupEl.style.display = 'block';
+        actionsEl.style.display = 'none';
+      }
     }
+
+    document.getElementById('saveBtn').addEventListener('click', function () {
+      var k = extractKey(document.getElementById('keyInput').value);
+      var errEl = document.getElementById('err');
+      if (!k) {
+        errEl.style.display = 'block';
+        return;
+      }
+      errEl.style.display = 'none';
+      saveKey(k);
+      location.replace(APP_URL + '?k=' + encodeURIComponent(k));
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', function () {
+      clearKey();
+      hashKey = '';
+      document.getElementById('keyInput').value = '';
+      render();
+    });
+
+    render();
   </script>
 </body>
 </html>
